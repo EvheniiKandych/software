@@ -1,53 +1,55 @@
-# Торгове підприємство — Варіант 9 (Продавець товару)
+# TradingCompany (Варіант 9 — Продавець товару)
 
-Курсовий проєкт з дисципліни **.NET** (Варіант 9: роль **«Продавець товару»**).  
-Система забезпечує автентифікацію користувачів за ролями, перегляд списку замовлень, фільтрацію за діапазоном дат і статусом, редагування дозволених реквізитів та позицій замовлення, послідовну зміну статусу та збереження незмінної історії змін (аудиту).
+Курсовий проєкт з .NET. Реалізація робочого місця продавця товару у двох клієнтах: **WPF (MVVM)** та **ASP.NET Core MVC** зі спільною бізнес-логікою (`BLL`), доступом до даних (`DAL`) та базою даних **SQL Server**.
 
-## Структура рішення (`TradingCompany.sln`)
+## Структура проєкту
 
-| Проєкт | Призначення |
-| :--- | :--- |
-| `src/TradingCompany.DAL` | Доступ до даних: сутності предметної області, `AppDbContext` (EF Core Code First), міграції, початкове заповнення даних (`DbSeeder`) та навчальний модуль `ADO.NET`. |
-| `src/TradingCompany.BLL` | Бізнес-логіка: DTO, мапінг (`AutoMapper`), сервіси замовлень/автентифікації/каталогу, валідація правил і запис аудиту. |
-| `src/TradingCompany.Wpf` | Десктопний клієнт WPF (`net8.0-windows`) за шаблоном MVVM з підтримкою DI, ролей та асинхронних операцій. |
-| `src/TradingCompany.Web` | Вебзастосунок ASP.NET Core MVC (`net8.0`) з Cookie-автентифікацією, авторизацією за роллю `Seller`, локалізацією та журналюванням. |
-| `tests/TradingCompany.Tests` | Модульні та інтеграційні тести `NUnit` (`net8.0`). |
+- `src/TradingCompany.DAL` — сутності БД, `AppDbContext` (EF Core Code First), міграції, `DbSeeder`, хешування паролів (`PBKDF2`) та приклади запитів через `ADO.NET`.
+- `src/TradingCompany.BLL` — DTO, `AutoMapper` профіль, сервіси (`AuthService`, `CatalogService`, `OrderService`), валідація та аудит змін.
+- `src/TradingCompany.Wpf` — десктопний клієнт на WPF (MVVM, DI, авторизація, фільтри, редагування замовлення та перегляд історії).
+- `src/TradingCompany.Web` — вебзастосунок на ASP.NET Core MVC (Cookie-авторизація, ролі, фільтрація, редагування та аудит).
+- `tests/TradingCompany.Tests` — модульні й інтеграційні тести на NUnit.
+- `sql/01_CreateSchema.sql` — SQL-скрипт схеми БД для SSMS.
+- `docs/TradingCompany.Web.postman_collection.json` — колекція запитів для Postman.
 
-## Узгоджені бізнес-правила та припущення
+## Основні правила роботи продавця
 
-1. **Ролі та доступ:** основна роль — `Seller` (Продавець товару). Продавець бачить усі замовлення підприємства. Неавторизовані користувачі та користувачі інших ролей не мають доступу до робочої сторінки продавця.
-2. **Статуси замовлення:** `PendingProcessing` (Очікує на обробку) → `Accepted` (Прийняте) → `Paid` (Оплачене) → `Shipped` (Відправлене). Переходи виконуються послідовно вперед.
-3. **Редагування замовлення:** поки замовлення не відправлене (`Status != Shipped`), продавець може редагувати адресу доставки, коментар продавця та склад замовлення (за умови збереження щонайменше однієї позиції з додатною кількістю). Ціна товару фіксується в `OrderItem.UnitPrice` на момент додавання позиції.
-4. **Аудит (`OrderStatusHistory`):** кожна зміна статусу або істотна зміна реквізитів додає окремий запис історії з фіксацією попереднього й нового значень, опису змін, часу (`UTC`) та автора зміни.
+- Доступ до робочої сторінки замовлень мають лише користувачі з роллю `Seller`.
+- Продавець бачить усі замовлення, може фільтрувати їх за датами та статусом (`Очікує на обробку`, `Прийняте`, `Оплачене`, `Відправлене`).
+- Поки замовлення не відправлене (`Status != Shipped`), можна редагувати адресу доставки, коментар продавця та склад позицій (мінімум 1 позиція, ціна існуючих позицій не змінюється).
+- Статуси переводяться послідовно: `PendingProcessing -> Accepted -> Paid -> Shipped`.
+- Кожна зміна статусу або редагування реквізитів додає новий запис в `OrderStatusHistories` із часом і користувачем.
 
-## Безпечна конфігурація підключення до БД
+## Налаштування БД
 
-Реальні паролі та рядки підключення з обліковими даними **не зберігаються в репозиторії**.  
-За замовчуванням у `appsettings.json` вказано шаблон із Windows-автентифікацією (`Integrated Security=True`). Якщо ваш локальний SQL Server використовує SQL-логін та пароль, скористайтеся **.NET User Secrets** або створіть локальний файл `appsettings.Local.json` (він доданий у `.gitignore`):
-
-Приклад рядка підключення (див. `appsettings.Example.json`):
+У `appsettings.json` прописано локальне підключення через Windows Authentication:
 ```text
-Server=localhost;Database=TradingCompanyDb;User Id=sa;Password=<вкажіть локально>;TrustServerCertificate=True;
+Server=localhost;Database=TradingCompanyDb;Integrated Security=True;TrustServerCertificate=True;
 ```
 
-Налаштування через User Secrets для вебпроєкту:
+Якщо потрібен SQL-логін і пароль, краще задати їх через User Secrets (або `appsettings.Local.json`, він у `.gitignore`):
 ```powershell
-dotnet user-secrets init --project src/TradingCompany.Web
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=TradingCompanyDb;User Id=sa;Password=<ВАШ_ПАРОЛЬ>;TrustServerCertificate=True;" --project src/TradingCompany.Web
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=TradingCompanyDb;User Id=sa;Password=<пароль>;TrustServerCertificate=True;" --project src/TradingCompany.Web
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=TradingCompanyDb;User Id=sa;Password=<пароль>;TrustServerCertificate=True;" --project src/TradingCompany.Wpf
 ```
 
-## Команди збірки та запуску
+Міграції та початкові дані (`DbSeeder`) підтягуються автоматично при запуску, або вручну:
+```powershell
+dotnet ef database update --project src/TradingCompany.DAL --startup-project src/TradingCompany.Web
+```
+
+### Тестові акаунти (створюються при першому запуску)
+- `seller1` / `Seller123!` (роль `Seller`)
+- `seller2` / `Seller123!` (роль `Seller`)
+- `buyer1` / `Buyer123!` (роль `Customer` — для перевірки 403 / обмеження доступу)
+- `admin` / `Admin123!` (роль `Admin`)
+
+## Запуск і тести
 
 ```powershell
-# Відновлення пакетів та збірка всього рішення
 dotnet build TradingCompany.sln
-
-# Запуск модульних тестів
 dotnet test TradingCompany.sln
 
-# Запуск вебзастосунку ASP.NET Core MVC
 dotnet run --project src/TradingCompany.Web
-
-# Запуск десктопного застосунку WPF
 dotnet run --project src/TradingCompany.Wpf
 ```

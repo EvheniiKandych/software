@@ -1,7 +1,10 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.WebEncoders;
 using TradingCompany.BLL;
 using TradingCompany.DAL;
 using TradingCompany.DAL.Data;
@@ -15,6 +18,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddTradingCompanyDal(connectionString);
 builder.Services.AddTradingCompanyBll();
+
+builder.Services.Configure<WebEncoderOptions>(options =>
+{
+    options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.BasicLatin, UnicodeRanges.Cyrillic, UnicodeRanges.GeneralPunctuation);
+});
 
 builder.Services.AddLocalization();
 builder.Services.AddControllersWithViews();
@@ -86,7 +94,7 @@ static async Task TryMigrateAndSeedDatabaseAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        if (db.Database.IsRelational())
+        if (db.Database.IsSqlServer())
         {
             await db.Database.MigrateAsync();
         }
