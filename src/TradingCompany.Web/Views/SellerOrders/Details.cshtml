@@ -1,0 +1,280 @@
+@using TradingCompany.DAL.Enums
+@model SellerOrderDetailsPageViewModel
+@{
+    ViewData["Title"] = $"Замовлення {Model.Order.OrderNumber}";
+
+    static string GetStatusBadgeClass(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingProcessing => "bg-warning text-dark",
+        OrderStatus.Accepted => "bg-primary",
+        OrderStatus.Paid => "bg-success",
+        OrderStatus.Shipped => "bg-indigo text-white",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <a class="text-decoration-none small"
+           asp-action="Index"
+           asp-route-DateFrom="@(Model.ReturnFilter.DateFrom?.ToString("yyyy-MM-dd"))"
+           asp-route-DateTo="@(Model.ReturnFilter.DateTo?.ToString("yyyy-MM-dd"))"
+           asp-route-Status="@Model.ReturnFilter.Status">
+            ← Повернутися до списку замовлень (зі збереженням фільтрів)
+        </a>
+        <h1 class="h3 fw-bold mt-1 mb-0">
+            Замовлення @Model.Order.OrderNumber
+            <span class="badge @GetStatusBadgeClass(Model.Order.Status) ms-2 fs-6">
+                @Model.Order.StatusDisplayName
+            </span>
+        </h1>
+    </div>
+</div>
+
+<div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+
+<div class="row g-4">
+    <!-- Ліва колонка: Покупець та зміна статусу -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white fw-bold">Відомості про замовлення та покупця</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-sm-5 text-muted">Покупець:</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.Order.CustomerFullName</dd>
+
+                    <dt class="col-sm-5 text-muted">Телефон:</dt>
+                    <dd class="col-sm-7">@Model.Order.CustomerPhone</dd>
+
+                    <dt class="col-sm-5 text-muted">Ел. пошта:</dt>
+                    <dd class="col-sm-7">@Model.Order.CustomerEmail</dd>
+
+                    <dt class="col-sm-5 text-muted">Створено (UTC):</dt>
+                    <dd class="col-sm-7">@Model.Order.CreatedAtUtc.ToString("dd.MM.yyyy HH:mm")</dd>
+
+                    <dt class="col-sm-5 text-muted">Оновлено (UTC):</dt>
+                    <dd class="col-sm-7">@(Model.Order.UpdatedAtUtc?.ToString("dd.MM.yyyy HH:mm") ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted">Поточна сума:</dt>
+                    <dd class="col-sm-7 fw-bold text-primary fs-6">@Model.Order.TotalAmount.ToString("N2") грн</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-bold">Зміна статусу замовлення</div>
+            <div class="card-body">
+                @if (Model.NextStatusOptions.Count == 0)
+                {
+                    <div class="alert alert-secondary mb-0 small">
+                        Замовлення вже перебуває у фінальному статусі <strong>«@Model.Order.StatusDisplayName»</strong>. Подальші переходи не передбачені.
+                    </div>
+                }
+                else
+                {
+                    <form asp-action="ChangeStatus"
+                          asp-route-id="@Model.Order.Id"
+                          asp-route-DateFrom="@(Model.ReturnFilter.DateFrom?.ToString("yyyy-MM-dd"))"
+                          asp-route-DateTo="@(Model.ReturnFilter.DateTo?.ToString("yyyy-MM-dd"))"
+                          asp-route-Status="@Model.ReturnFilter.Status"
+                          method="post"
+                          class="js-track-loading">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="StatusForm.OrderId" />
+
+                        <div class="mb-3">
+                            <label asp-for="StatusForm.NewStatus" class="form-label small fw-semibold"></label>
+                            <select asp-for="StatusForm.NewStatus" asp-items="Model.NextStatusOptions" class="form-select"></select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="StatusForm.Comment" class="form-label small fw-semibold"></label>
+                            <input asp-for="StatusForm.Comment" class="form-control" placeholder="Наприклад: перевірено оплату / передано перевізнику" />
+                            <span asp-validation-for="StatusForm.Comment" class="text-danger small"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Підтвердити перехід статусу</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Права колонка: Редагування реквізитів і позицій -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <span>Редагування дозволених полів замовлення</span>
+                @if (!Model.Order.CanEdit)
+                {
+                    <span class="badge bg-secondary">Тільки перегляд (замовлення відправлене)</span>
+                }
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit"
+                      asp-route-id="@Model.Order.Id"
+                      asp-route-DateFrom="@(Model.ReturnFilter.DateFrom?.ToString("yyyy-MM-dd"))"
+                      asp-route-DateTo="@(Model.ReturnFilter.DateTo?.ToString("yyyy-MM-dd"))"
+                      asp-route-Status="@Model.ReturnFilter.Status"
+                      method="post"
+                      id="orderEditForm"
+                      class="js-track-loading">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="EditForm.OrderId" />
+
+                    <div class="mb-3">
+                        <label asp-for="EditForm.ShippingAddress" class="form-label small fw-semibold"></label>
+                        <input asp-for="EditForm.ShippingAddress"
+                               class="form-control"
+                               readonly="@(!Model.Order.CanEdit ? "readonly" : null)" />
+                        <span asp-validation-for="EditForm.ShippingAddress" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="EditForm.SellerNotes" class="form-label small fw-semibold"></label>
+                        <textarea asp-for="EditForm.SellerNotes"
+                                  rows="2"
+                                  class="form-control"
+                                  readonly="@(!Model.Order.CanEdit ? "readonly" : null)"></textarea>
+                        <span asp-validation-for="EditForm.SellerNotes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label small fw-semibold mb-0">Склад замовлення (позиції)</label>
+                        @if (Model.Order.CanEdit)
+                        {
+                            <button type="button" id="addOrderItemBtn" class="btn btn-outline-secondary btn-sm">
+                                + Додати позицію
+                            </button>
+                        }
+                    </div>
+
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle" id="orderItemsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Товар</th>
+                                    <th style="width: 120px;">Кількість</th>
+                                    <th style="width: 130px;" class="text-end">Фіксована ціна</th>
+                                    @if (Model.Order.CanEdit)
+                                    {
+                                        <th style="width: 50px;"></th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody id="orderItemsBody">
+                                @for (var i = 0; i < Model.EditForm.Items.Count; i++)
+                                {
+                                    var currentItem = Model.EditForm.Items[i];
+                                    var detailsMatch = Model.Order.Items.FirstOrDefault(x => x.ProductId == currentItem.ProductId);
+                                    <tr class="order-item-row">
+                                        <td>
+                                            <input type="hidden" name="EditForm.Items[@i].Id" value="@currentItem.Id" />
+                                            @if (Model.Order.CanEdit)
+                                            {
+                                                <select name="EditForm.Items[@i].ProductId" class="form-select form-select-sm">
+                                                    @foreach (var p in Model.ActiveProducts)
+                                                    {
+                                                        <option value="@p.Id" selected="@(p.Id == currentItem.ProductId ? "selected" : null)">
+                                                            @p.Name (@p.Sku) — @p.Price.ToString("N2") грн
+                                                        </option>
+                                                    }
+                                                </select>
+                                            }
+                                            else
+                                            {
+                                                <input type="hidden" name="EditForm.Items[@i].ProductId" value="@currentItem.ProductId" />
+                                                <span>@(detailsMatch?.ProductName ?? $"Товар #{currentItem.ProductId}")</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <input type="number"
+                                                   min="1"
+                                                   max="10000"
+                                                   name="EditForm.Items[@i].Quantity"
+                                                   value="@currentItem.Quantity"
+                                                   class="form-control form-control-sm"
+                                                   readonly="@(!Model.Order.CanEdit ? "readonly" : null)" />
+                                        </td>
+                                        <td class="text-end small text-muted">
+                                            @(detailsMatch is not null ? $"{detailsMatch.UnitPrice:N2} грн" : "за каталогом")
+                                        </td>
+                                        @if (Model.Order.CanEdit)
+                                        {
+                                            <td class="text-end">
+                                                <button type="button" class="btn btn-outline-danger btn-sm js-remove-item" title="Видалити позицію">✕</button>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (Model.Order.CanEdit)
+                    {
+                        <button type="submit" class="btn btn-success">Зберегти зміни у замовленні</button>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Історія змін та аудит -->
+<div class="card shadow-sm border-0 mt-4">
+    <div class="card-header bg-white fw-bold">Історія змін замовлення (Аудит)</div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Час зміни (UTC)</th>
+                    <th>Попередній статус</th>
+                    <th>Новий статус</th>
+                    <th>Користувач</th>
+                    <th>Опис зміни</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Model.Order.StatusHistory)
+                {
+                    <tr>
+                        <td class="text-nowrap">@entry.ChangedAtUtc.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                        <td>@(entry.OldStatusDisplayName ?? "— (створення)")</td>
+                        <td class="fw-semibold">@entry.NewStatusDisplayName</td>
+                        <td>@entry.ChangedByFullName <span class="text-muted">(@entry.ChangedByUsername)</span></td>
+                        <td>@entry.ChangeSummary</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.Order.CanEdit)
+{
+    <template id="orderItemRowTemplate">
+        <tr class="order-item-row">
+            <td>
+                <input type="hidden" data-field="Id" value="" />
+                <select data-field="ProductId" class="form-select form-select-sm">
+                    @foreach (var p in Model.ActiveProducts)
+                    {
+                        <option value="@p.Id">@p.Name (@p.Sku) — @p.Price.ToString("N2") грн</option>
+                    }
+                </select>
+            </td>
+            <td>
+                <input type="number" min="1" max="10000" data-field="Quantity" value="1" class="form-control form-control-sm" />
+            </td>
+            <td class="text-end small text-muted">за каталогом</td>
+            <td class="text-end">
+                <button type="button" class="btn btn-outline-danger btn-sm js-remove-item" title="Видалити позицію">✕</button>
+            </td>
+        </tr>
+    </template>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

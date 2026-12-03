@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Доступ заборонено";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-warning shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 text-warning-emphasis fw-bold mb-2">Доступ заборонено (403)</h1>
+                <p class="mb-3">
+                    Ця сторінка доступна виключно авторизованим користувачам із роллю <strong>«Продавець товару»</strong>.
+                </p>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Повернутися на стартову</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

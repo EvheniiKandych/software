@@ -1,8 +1,59 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@using TradingCompany.DAL.Entities
+@{
+    ViewData["Title"] = "Стартова сторінка";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h3 fw-bold mb-2">Інформаційна система «Торгове підприємство»</h1>
+                <p class="text-muted mb-4">
+                    Індивідуальне завдання • Варіант 9 — робоче місце ролі <strong>«Продавець товару»</strong>.
+                </p>
+
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <div class="alert alert-info">
+                        Для роботи зі списком замовлень, фільтрацією, редагуванням та зміною статусів виконайте вхід у систему під обліковим записом продавця.
+                    </div>
+                    <a class="btn btn-primary px-4" asp-controller="Account" asp-action="Login">
+                        Перейти до входу в систему →
+                    </a>
+                }
+                else if (User.IsInRole(RoleNames.Seller))
+                {
+                    <div class="alert alert-success">
+                        Ви авторизовані з роллю <strong>«Продавець товару»</strong>. Робоча сторінка управління замовленнями відкрита для роботи.
+                    </div>
+                    <a class="btn btn-primary px-4" asp-controller="SellerOrders" asp-action="Index">
+                        Відкрити замовлення продавця →
+                    </a>
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        Ви увійшли як <strong>@User.Identity?.Name</strong>, але ваш обліковий запис не має ролі <strong>«Продавець товару»</strong>.
+                        Сторінка обробки замовлень захищена від несанкціонованого доступу.
+                    </div>
+                }
+
+                <hr class="my-4" />
+                <div class="row g-3 text-muted small">
+                    <div class="col-md-4">
+                        <strong class="text-dark d-block mb-1">Фільтрація та список</strong>
+                        Пошук замовлень за діапазоном початкової й кінцевої дат та за поточним статусом із збереженням фільтрів.
+                    </div>
+                    <div class="col-md-4">
+                        <strong class="text-dark d-block mb-1">Редагування замовлення</strong>
+                        Оновлення адреси доставки, коментаря продавця та складу позицій із захистом історичної ціни товару.
+                    </div>
+                    <div class="col-md-4">
+                        <strong class="text-dark d-block mb-1">Статуси та аудит</strong>
+                        Контрольовані переходи статусів із записом кожної зміни, часу й автора у таблицю історії.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

@@ -1,0 +1,50 @@
+@model LoginInputModel
+@{
+    ViewData["Title"] = "Вхід у систему";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold text-center mb-1">Вхід у систему</h1>
+                <p class="text-muted text-center small mb-4">Торгове підприємство • Авторизація за роллю</p>
+
+                <form asp-action="Login" method="post" class="js-track-loading">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Username" class="form-label fw-semibold"></label>
+                        <input asp-for="Username" class="form-control" autocomplete="username" autofocus />
+                        <span asp-validation-for="Username" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Увійти</button>
+                </form>
+
+                <div class="mt-4 pt-3 border-top small text-muted">
+                    <div><strong>Демо-продавці:</strong> <code>seller1</code> / <code>Seller123!</code> або <code>seller2</code> / <code>Seller123!</code></div>
+                    <div><strong>Перевірка ролі покупця:</strong> <code>buyer1</code> / <code>Buyer123!</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

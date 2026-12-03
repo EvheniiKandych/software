@@ -1,0 +1,128 @@
+@using TradingCompany.DAL.Enums
+@model SellerOrdersIndexViewModel
+@{
+    ViewData["Title"] = "Замовлення продавця";
+
+    static string GetStatusBadgeClass(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingProcessing => "bg-warning text-dark",
+        OrderStatus.Accepted => "bg-primary",
+        OrderStatus.Paid => "bg-success",
+        OrderStatus.Shipped => "bg-indigo text-white",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-0">Робоча сторінка продавця товару</h1>
+        <p class="text-muted small mb-0">Перегляд, фільтрація та перехід до редагування й аудиту замовлень</p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm js-track-link"
+       asp-action="Index"
+       asp-route-DateFrom="@(Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+       asp-route-DateTo="@(Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+       asp-route-Status="@Model.Filter.Status">
+        ↻ Оновити список
+    </a>
+</div>
+
+<!-- Форма фільтрації -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end js-track-loading">
+            <div class="col-sm-6 col-md-3">
+                <label class="form-label small fw-semibold" for="DateFrom">Початкова дата</label>
+                <input type="date"
+                       id="DateFrom"
+                       name="DateFrom"
+                       value="@(Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+                       class="form-control" />
+            </div>
+
+            <div class="col-sm-6 col-md-3">
+                <label class="form-label small fw-semibold" for="DateTo">Кінцева дата</label>
+                <input type="date"
+                       id="DateTo"
+                       name="DateTo"
+                       value="@(Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+                       class="form-control" />
+            </div>
+
+            <div class="col-sm-6 col-md-3">
+                <label class="form-label small fw-semibold" for="Status">Статус замовлення</label>
+                <select id="Status" name="Status" asp-items="Model.StatusOptions" class="form-select"></select>
+            </div>
+
+            <div class="col-sm-6 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Фільтрувати</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Скинути</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.FilterErrorMessage))
+{
+    <div class="alert alert-danger">@Model.FilterErrorMessage</div>
+}
+else if (Model.Orders.Count == 0)
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body text-center py-5">
+            <h2 class="h5 fw-semibold mb-2">Замовлень за вибраними критеріями не знайдено</h2>
+            <p class="text-muted mb-3">Спробуйте змінити межі дат, обрати інший статус або скинути фільтр.</p>
+            <a asp-action="Index" class="btn btn-outline-primary btn-sm">Показати всі замовлення</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Номер</th>
+                        <th>Дата (UTC)</th>
+                        <th>Покупець</th>
+                        <th>Склад / позиції</th>
+                        <th class="text-end">Сума (грн)</th>
+                        <th class="text-center">Статус</th>
+                        <th class="text-end">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model.Orders)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@order.OrderNumber</td>
+                            <td class="text-nowrap">@order.CreatedAtUtc.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                <div>@order.CustomerFullName</div>
+                                <div class="text-muted small">@order.CustomerPhone</div>
+                            </td>
+                            <td class="small">@order.ItemsSummary</td>
+                            <td class="text-end fw-semibold text-nowrap">@order.TotalAmount.ToString("N2")</td>
+                            <td class="text-center">
+                                <span class="badge @GetStatusBadgeClass(order.Status)">
+                                    @order.StatusDisplayName
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   asp-action="Details"
+                                   asp-route-id="@order.Id"
+                                   asp-route-DateFrom="@(Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+                                   asp-route-DateTo="@(Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+                                   asp-route-Status="@Model.Filter.Status">
+                                    Відкрити / Редагувати
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
