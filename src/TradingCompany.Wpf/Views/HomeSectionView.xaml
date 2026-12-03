@@ -1,0 +1,73 @@
+<UserControl x:Class="TradingCompany.Wpf.Views.HomeSectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Margin="16">
+        <Border Style="{StaticResource CardBorderStyle}" Padding="28" MaxWidth="760" VerticalAlignment="Top">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <Border Width="48" Height="48" CornerRadius="10" Background="#DBEAFE" Margin="0,0,14,0">
+                        <Path Fill="#1E40AF"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Data="M4,18 L14,8 L24,18 L24,28 L17,28 L17,20 L11,20 L11,28 L4,28 Z" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Стартова сторінка інформаційної системи"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Торгове підприємство • Облік та обробка замовлень покупців"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   FontSize="13" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,18">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Користувач:" FontWeight="SemiBold" Margin="0,0,14,6" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding FullName}" Margin="0,0,0,6" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Логін:" FontWeight="SemiBold" Margin="0,0,14,6" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Username}" Margin="0,0,0,6" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Поточна роль:" FontWeight="SemiBold" Margin="0,0,14,0" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding RoleDisplayName}" FontWeight="Bold" Foreground="#1E40AF" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Visibility="{Binding IsSeller, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Вам надано права ролі «Продавець товару». Перейдіть на робочу сторінку через верхнє меню або кнопку нижче для перегляду, фільтрації, редагування замовлень, зміни статусів та ведення історії аудиту."
+                               TextWrapping="Wrap"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               Margin="0,0,0,16" />
+                    <Button Content="Відкрити робочу сторінку продавця →"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding OpenSellerWorkspaceCommand}"
+                            HorizontalAlignment="Left" />
+                </StackPanel>
+
+                <Border Background="#FEF3C7"
+                        BorderBrush="#F59E0B"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="14"
+                        Visibility="{Binding IsNotSeller, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Обмеження доступу за роллю: ваш обліковий запис не має ролі «Продавець товару» (Seller). Робоча сторінка управління замовленнями захищена та недоступна для поточної ролі."
+                               Foreground="#92400E"
+                               TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
